@@ -1,9 +1,18 @@
-function seSessionForCard(cardId) { return Math.max(1, Math.min(7, (Number(cardId) || 1) - 1)); }
+function seSessionForCard(cardId) { const n=Number(cardId); return n>=2 && n<=8 ? n-1 : null; }
+function seCoursePosition() { const n=appState ? cardDisplayNumber(appState) : 1; return seSessionForCard(n) ?? (n>8?8:0); }
+function seUpdateReadingNotice() {
+  const host=document.getElementById('tab-session-eval');if(!host)return;
+  let notice=document.getElementById('se-reading-only-notice');
+  if(!notice){notice=document.createElement('p');notice.id='se-reading-only-notice';notice.className='se-reading-only-notice';host.prepend(notice);}
+  const n=appState ? cardDisplayNumber(appState) : 1;
+  notice.hidden=n<=8;notice.textContent=`Card ${n} is reading only: growth points and laxity continue, with no linked course session. Sessions 1–7 below are your course history.`;
+}
 let seData = {};   // { sessionNumber: { diligence:{}, bonus:{}, growthPoints } }
 let seInitialized = false;
 let seCurrentViewSession = 1;
 
 async function initSessionEval() {
+  seUpdateReadingNotice();
   seBindPrintButton();
   if (seInitialized) {
     syncSessionEvalToActiveCard();
@@ -22,7 +31,7 @@ async function initSessionEval() {
     }
     
     // Default to the user's current card session
-    seCurrentViewSession = seSessionForCard(appState ? cardDisplayNumber(appState) : 1);
+    seCurrentViewSession = seSessionForCard(appState ? cardDisplayNumber(appState) : 1) || (Number(appState?.currentCardId)>8 ? 7 : 1);
     
     seInitialized = true;
     seRenderSelector();
@@ -35,7 +44,8 @@ async function initSessionEval() {
 }
 
 function syncSessionEvalToActiveCard() {
-  seCurrentViewSession = seSessionForCard(appState ? cardDisplayNumber(appState) : 1);
+  seUpdateReadingNotice();
+  seCurrentViewSession = seSessionForCard(appState ? cardDisplayNumber(appState) : 1) || (Number(appState?.currentCardId)>8 ? 7 : 1);
   if (!seInitialized) return;
 
   seRenderSelector();
@@ -63,7 +73,7 @@ function seGetLatestArchivedCard(sessionNum) {
 }
 
 function seGetSessionGrowthPoints(sessionNum) {
-  const currentCard = seSessionForCard(appState ? cardDisplayNumber(appState) : 1);
+  const currentCard = seCoursePosition();
   if (Number(sessionNum) > currentCard) return 0;
   if (Number(sessionNum) + 1 === Number(appState ? cardDisplayNumber(appState) : 1) && appState) {
     return calculateScoresForData(appState).totalScore;
@@ -102,7 +112,7 @@ function seGetSessionScores(sessionNum) {
 }
 
 function seRenderSelectedSessionSummary(sessionNum) {
-  const currentCard = seSessionForCard(appState ? cardDisplayNumber(appState) : 1);
+  const currentCard = seCoursePosition();
   const isFuture = Number(sessionNum) > currentCard || Number(appState ? cardDisplayNumber(appState) : 1) < 2;
   const scores = isFuture
     ? { diligence: 0, growth: 0, bonus: 0, total: 0 }
@@ -125,7 +135,7 @@ function seRenderSelector() {
   if (!select) return;
   select.innerHTML = '';
   
-  const currentCard = seSessionForCard(appState ? cardDisplayNumber(appState) : 1);
+  const currentCard = seCoursePosition();
   
   for (let s = Number(appState?.evaluationSessionStart) || 1; s <= 7; s++) {
     const option = document.createElement('option');
@@ -154,7 +164,7 @@ function seBindSelector() {
 }
 
 function seRenderSessionView(sessionNum) {
-  const currentCard = seSessionForCard(appState ? cardDisplayNumber(appState) : 1);
+  const currentCard = seCoursePosition();
   const sData = seData[String(sessionNum)] || { diligence: {}, bonus: {}, growthPoints: 0 };
   
   const isPast = sessionNum < currentCard;

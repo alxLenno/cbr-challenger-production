@@ -382,29 +382,17 @@ async function checkAndAdvanceCompletedCard() {
   const archived = await archiveActiveCard(true); // silent archive of the finished card
   if (!archived) return; // couldn't save it — leave the card in place rather than risk losing it
 
-  if (completedCardId >= 7) {
-    // Finishing Round N is a milestone — starting Round N+1 still requires an
-    // explicit decision, it just doesn't require digging for the button.
-    setTimeout(async () => {
-      const startNewRound = await showModal({
-        title: `Card archived · Round ${currentRound}`,
-        subtitle: `Start Round ${currentRound + 1}?`,
-        message: `Card 7's timeframe ended, so it was archived to your history. Would you like to start Round ${currentRound + 1} from Card 1?`,
-        type: "info",
-        confirmText: `Start Round ${currentRound + 1}`,
-        cancelText: "Continue This Round"
-      });
-      if (startNewRound) {
-        await loadOrResetBoardForNewCard(1, currentRound + 1, nextCycleStart);
-        applyCarriedTimelineData(carriedTimelineData);
-        await saveState();
-        renderAll();
-      }
-    }, 500);
+  const continuation = readingContinuation(appState);
+  if (continuation.complete) {
+    const startNewRound = await showModal({
+      title:'Bible reading round complete!',subtitle:`Start Round ${currentRound+1}?`,
+      message:'All chapters from Genesis through Revelation 22 are recorded. Would you like to begin the next reading round?',
+      type:'info',confirmText:'Start next round',cancelText:'Stay on current card'
+    });
+    if(startNewRound){await loadOrResetBoardForNewCard(1,currentRound+1,nextCycleStart);applyCarriedTimelineData(carriedTimelineData);await saveState();renderAll();}
     return;
   }
-
-  const nextCardId = completedCardId + 1;
+  const nextCardId = continuation.nextCard;
   await loadOrResetBoardForNewCard(nextCardId, currentRound, nextCycleStart);
   applyCarriedTimelineData(carriedTimelineData);
   await saveState();
@@ -684,6 +672,7 @@ function syncActiveCardToArchiveIfNeeded() {
     courseId: appState.courseId ?? null,
     participationMode: appState.participationMode || appState.participation?.mode || "personal",
     currentCardId: appState.currentCardId,
+    displayCardNumber: appState.displayCardNumber || appState.savedCards[existingIdx]?.displayCardNumber || undefined,
     cardId: appState.currentCardId,
     round: appState.round || 1,
     commencingDate: appState.commencingDate,
@@ -803,6 +792,12 @@ function initUI() {
   elements.usernameInput.value = data.username;
   elements.contactInput.value = data.contact || "";
   elements.churchInput.value = data.church || "";
+  for (const option of elements.cardSelector.options) {
+    option.dataset.originalLabel ||= option.textContent;
+    const saved=(appState.savedCards||[]).find(card=>Number(card.currentCardId||card.cardId)===Number(option.value)&&card.displayCardNumber);
+    const label=Number(option.value)===Number(data.currentCardId)?cardDisplayNumber(data):(saved?cardDisplayNumber(saved):Number(option.value));
+    option.textContent=option.dataset.originalLabel.replace(/^Card \d+/,`Card ${label}`);
+  }
   elements.cardSelector.value = data.currentCardId;
   elements.commencingDateInput.value = data.commencingDate;
 
@@ -2632,7 +2627,7 @@ function renderSavedCardsCarousel() {
     const scoreColor = pct >= 70 ? 'var(--success)' : pct >= 40 ? 'var(--warning, #f59e0b)' : 'var(--danger)';
     
     const cardId = card.cardId || card.currentCardId || 1;
-    const isActive = (cardId === appState.currentCardId && !isViewingHistory);
+    const isActive = (card.instanceId === appState.activeInstanceId && !isViewingHistory);
 
     const tile = document.createElement('div');
     tile.className = `saved-card-tile${isActive ? ' is-active-card' : ''}`;
@@ -2661,70 +2656,7 @@ function renderSavedCardsCarousel() {
   });
 }
 
-async function restoreArchivedToActive(instanceId) {
-  const targetCard = appState.savedCards.find(c => c.instanceId === instanceId);
-  if (!targetCard) return;
 
-  const cardId = targetCard.cardId || targetCard.currentCardId || 1;
-
-  if (cardId === appState.currentCardId && !isViewingHistory) {
-    showToast(`Card ${cardId} is already your currently active card!`, "warning");
-    return;
-  }
-
-  const confirmed = await showModal({
-    title: `Restore Card ${cardId}?`,
-    subtitle: targetCard.commencingDate || '',
-    message: `Would you like to restore Card ${cardId} (${targetCard.commencingDate || ''}) as your ACTIVE card? Any unarchived progress on your current board will be safely saved to history first.`,
-    type: "info",
-    confirmText: "Restore as Active",
-    cancelText: "Cancel"
-  });
-
-  if (confirmed) {
-    if (isViewingHistory) {
-      isViewingHistory = false;
-      historicalCardData = null;
-      if (elements.historicalBanner) elements.historicalBanner.style.display = 'none';
-      if (elements.usernameInput) elements.usernameInput.disabled = false;
-      if (elements.contactInput) elements.contactInput.disabled = false;
-      if (elements.churchInput) elements.churchInput.disabled = false;
-      if (elements.cardSelector) elements.cardSelector.disabled = false;
-      if (elements.commencingDateInput) elements.commencingDateInput.disabled = false;
-    } else {
-      const saved = await saveState();
-      if (!saved) {
-        showToast("Your current card could not be saved, so it was not replaced.", "error");
-        return;
-      }
-    }
-
-    appState.currentCardId = cardId;
-    appState.displayCardNumber = targetCard.displayCardNumber || null;
-    appState.activeInstanceId = targetCard.instanceId;
-    appState.commencingDate = targetCard.commencingDate;
-    appState.peg = targetCard.peg ?? '';
-    appState.cohort = targetCard.cohort ?? '';
-    appState.days = JSON.parse(JSON.stringify(targetCard.days || []));
-    appState.weeks = JSON.parse(JSON.stringify(targetCard.weeks || []));
-    if (targetCard.weaknesses) {
-      appState.weaknesses = JSON.parse(JSON.stringify(targetCard.weaknesses));
-    }
-
-    if (elements.cardSelector) elements.cardSelector.value = appState.currentCardId;
-    if (elements.commencingDateInput) elements.commencingDateInput.value = appState.commencingDate;
-
-    await saveState();
-    initUI();
-    renderAll();
-
-    const todayTabBtn = document.querySelector('.tab-btn[data-tab="tab-today"]');
-    if (todayTabBtn) todayTabBtn.click();
-    
-    showToast(`Card ${cardId} restored and active!`, "success");
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-}
 
 function hasAnyDataLogged() {
   if (!appState || !appState.days) return false;
@@ -2943,6 +2875,13 @@ function autoArchiveIfNeeded() {
 }
 
 // Archive active card into local library database
+function readingContinuation(state) {
+  const round=Number(state.round)||1;
+  const savedCards=(state.savedCards||[]).filter(card=>Number(card.round||1)===round);
+  const coverage=bibleJourneyProgress({...state,savedCards},CBR_DATA.bibleBooks);
+  return {complete:coverage.remaining===0,nextCard:Math.max(Number(state.currentCardId)||1,cardDisplayNumber(state))+1};
+}
+
 async function archiveActiveCard(silent = false) {
   const stats = calculateScores();
   
@@ -2984,8 +2923,7 @@ async function archiveActiveCard(silent = false) {
   };
 
   const existingIdx = appState.savedCards.findIndex(c =>
-    c.instanceId === instId ||
-    ((c.currentCardId || c.cardId) === cId && Number(c.round || 1) === Number(appState.round || 1) && c.commencingDate === appState.commencingDate)
+    c.instanceId === instId
   );
   if (existingIdx >= 0) {
     archiveInstance.instanceId = appState.savedCards[existingIdx].instanceId;
@@ -3003,10 +2941,7 @@ async function archiveActiveCard(silent = false) {
   if (!silent) {
     showToast("Card successfully archived to your library!", "success");
     const currentRound = appState.round || 1;
-    const roundCards=(appState.savedCards||[]).filter(card=>Number(card.round||1)===Number(currentRound));
-    const coverage=bibleJourneyProgress({...appState,savedCards:roundCards},CBR_DATA.bibleBooks);
-    const complete=coverage.remaining===0;
-    const nextCard=Math.max(Number(appState.currentCardId),cardDisplayNumber(appState))+1;
+    const {complete,nextCard}=readingContinuation(appState);
     const proceed=await showModal({
       title:complete?'Bible reading round complete!':'Continue your reading',
       subtitle:complete?`Start Round ${currentRound+1}?`:`Continue Round ${currentRound} · Card ${nextCard}`,

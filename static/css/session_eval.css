@@ -653,3 +653,5 @@ body.light-mode .se-scoring-rule,
 
 body.light-mode .se-badge-locked,
 .light-mode .se-badge-locked { background: #f1f5f9; color: #64748b; border-color: #cbd5e1; }
+
+.se-reading-only-notice{padding:1rem 1.25rem;border:1px solid var(--panel-border);border-left:3px solid var(--primary);border-radius:10px;background:var(--input-bg);color:var(--text-main);line-height:1.6;margin-bottom:1rem}.se-reading-only-notice[hidden]{display:none}

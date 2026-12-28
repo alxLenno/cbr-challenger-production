@@ -40,3 +40,10 @@ test('case-specific sequence starts at Card 3 / Session 2 without placeholders',
  assert.match(html,/From Session 2/);assert.match(html,/From Session 7/);
  assert.doesNotMatch(html,/From Session 1/);assert.doesNotMatch(html,/Challenger Card 02/);
 });
+test('reading cards beyond eight have no course session but still earn growth points',()=>{
+ assert.equal(c.seSessionForCard(9),null);assert.equal(c.seSessionForCard(12),null);assert.equal(c.seSessionForCard(8),7);
+ const card={currentCardId:9,days:Array.from({length:7},(_,i)=>({dayNumber:i+1,morningChapters:7})),weeks:Array.from({length:4},(_,i)=>({weekNumber:i+1}))};
+ assert.equal(c.calculateScoresForData(card).totalScore,3);
+ const html=c.buildEvaluationRecordHTML({adminExport:true,savedCards:[card]},{});
+ assert.match(html,/Challenger Card 09/);assert.doesNotMatch(html,/From Session/);
+});

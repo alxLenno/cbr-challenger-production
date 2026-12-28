@@ -187,6 +187,16 @@ class CardPersistenceTest(unittest.TestCase):
             ],
         )
 
+    def test_distinct_instances_same_date_and_level_do_not_overwrite(self):
+        for instance,score in [('identity-a',3),('identity-b',14)]:
+            response=self.client.post('/api/archive',json={'instanceId':instance,'currentCardId':8,'commencingDate':'2026-10-26','round':1,'totalScore':score,'totalLaxity':40-score,'savedAt':'2026-11-23','days':[],'weeks':[]})
+            self.assertEqual(response.status_code,200)
+        with self.app.app_context():
+            rows=self.ArchivedCard.query.filter(self.ArchivedCard.instance_id.in_(['identity-a','identity-b'])).all()
+            self.assertEqual({r.instance_id:r.total_score for r in rows},{'identity-a':3,'identity-b':14})
+        response=self.client.post('/api/archive',json={'instanceId':'identity-a','currentCardId':6,'commencingDate':'2026-10-26'})
+        self.assertEqual(response.status_code,409)
+
 
 if __name__ == "__main__":
     unittest.main()

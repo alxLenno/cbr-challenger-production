@@ -158,6 +158,11 @@ def save_state():
         card_state = CardState(user_id=current_user.id)
         db.session.add(card_state)
     
+    requested_instance = data.get('activeInstanceId') or card_state.active_instance_id
+    with db.session.no_autoflush:
+        saved_instance = ArchivedCard.query.filter_by(instance_id=requested_instance).first() if requested_instance else None
+    if saved_instance and (saved_instance.user_id != current_user.id or int(saved_instance.card_id) != int(data.get('currentCardId', 1))):
+        return jsonify(error='Card identity does not match its saved record. Refresh before saving.'), 409
     if data.get("username"):
         current_user.name = data.get("username")
     card_state.current_card_id = data.get("currentCardId", 1)
@@ -341,6 +346,13 @@ def archive_card():
     c_id = data.get("currentCardId") or data.get("cardId")
     round_num = data.get("round") or 1
     inst_id = data.get("instanceId") or (f"card_{c_id}_{data.get('commencingDate', '')}" if c_id else "archive_1")
+    if not inst_id:
+        return jsonify(error='A permanent card instance ID is required. Refresh before saving.'), 400
+    owner = ArchivedCard.query.filter_by(instance_id=inst_id).first()
+    if owner and owner.user_id != current_user.id:
+        return jsonify(error='This card instance is unavailable.'), 409
+    if owner and int(owner.card_id) != int(c_id or 0):
+        return jsonify(error='Card identity does not match its saved reading level. Refresh before saving.'), 409
     data["instanceId"] = inst_id
     if c_id:
         data["currentCardId"] = c_id
@@ -348,12 +360,6 @@ def archive_card():
     data["round"] = round_num
 
     existing = ArchivedCard.query.filter_by(user_id=current_user.id, instance_id=inst_id).first() if inst_id else None
-    if not existing and c_id and data.get("commencingDate"):
-        existing = ArchivedCard.query.filter_by(user_id=current_user.id, card_id=c_id, commencing_date=data.get("commencingDate")).first()
-        if existing:
-            inst_id = existing.instance_id
-            data["instanceId"] = inst_id
-
     board = CardState.query.filter_by(user_id=current_user.id).order_by(CardState.id.desc()).first()
     data['courseId'] = (existing.snapshot_data or {}).get('courseId') if existing else (board.course_id if board else None)
     if existing:
@@ -385,8 +391,6 @@ def archive_card():
         db.session.rollback()
         # Handle race condition where another request just inserted this archive
         existing = ArchivedCard.query.filter_by(user_id=current_user.id, instance_id=inst_id).first()
-        if not existing and c_id and data.get("commencingDate"):
-            existing = ArchivedCard.query.filter_by(user_id=current_user.id, card_id=c_id, commencing_date=data.get("commencingDate")).first()
         if existing:
             existing.instance_id = inst_id
             existing.round = round_num

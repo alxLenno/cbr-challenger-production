@@ -131,15 +131,15 @@ async function restoreArchivedToActive(instanceId) {
 
   const cardId = targetCard.cardId || targetCard.currentCardId || 1;
 
-  if (cardId === appState.currentCardId && !isViewingHistory) {
-    showToast(`Card ${cardId} is already your currently active card!`, "warning");
+  if (targetCard.instanceId === appState.activeInstanceId && !isViewingHistory) {
+    showToast(`Card ${cardDisplayNumber(targetCard)} is already your currently active card!`, "warning");
     return;
   }
 
   const confirmed = await showModal({
-    title: `Restore Card ${cardId}?`,
+    title: `Restore Card ${cardDisplayNumber(targetCard)}?`,
     subtitle: targetCard.commencingDate || '',
-    message: `Would you like to restore Card ${cardId} (${targetCard.commencingDate || ''}) as your ACTIVE card? Any unarchived progress on your current board will be safely saved to history first.`,
+    message: `Would you like to restore Card ${cardDisplayNumber(targetCard)} (${targetCard.commencingDate || ''}) as your ACTIVE card? Any unarchived progress on your current board will be safely saved to history first.`,
     type: "info",
     confirmText: "Restore as Active",
     cancelText: "Cancel"
@@ -179,14 +179,15 @@ async function restoreArchivedToActive(instanceId) {
     if (elements.cardSelector) elements.cardSelector.value = appState.currentCardId;
     if (elements.commencingDateInput) elements.commencingDateInput.value = appState.commencingDate;
 
-    await saveState();
+    const restored = await saveState();
+    if (!restored) { showToast('The restored card could not be saved. Refresh to reload the server record.', 'error'); return; }
     initUI();
     renderAll();
 
     const todayTabBtn = document.querySelector('.tab-btn[data-tab="tab-today"]');
     if (todayTabBtn) todayTabBtn.click();
     
-    showToast(`Card ${cardId} restored and active!`, "success");
+    showToast(`Card ${cardDisplayNumber(targetCard)} restored and active!`, "success");
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }
