@@ -30,6 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if(event.key==='Escape'){event.preventDefault();close();return;}
     if(event.key!=='Tab') return;
     const controls=[...sidebar.querySelectorAll('button:not([disabled]), a[href]')].filter(el=>el.getClientRects().length);
+    if(!controls.length) return;
     const first=controls[0],last=controls.at(-1);
     if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
     else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}

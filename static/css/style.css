@@ -1538,11 +1538,11 @@ body.light-mode .page-wrapper {
 }
 
 /* --- Header: crisp enterprise topbar --- */
-header {
+#main-header {
   position: -webkit-sticky !important;
   position: sticky !important;
   top: 0 !important;
-  z-index: 1000 !important;
+  z-index: 100 !important;
   background: #0b101a;
   border-bottom: 1px solid rgba(255,255,255,0.08);
   backdrop-filter: none;

@@ -31,7 +31,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
 
   <script src="{{ url_for('static', filename='js/today-accordion.js') }}?v=1"></script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=62">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=63">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/today.css') }}?v=89">
 
 
@@ -44,8 +44,8 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/card-print.css') }}?v=74">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/bible-journey.css') }}?v=3">
   {% if show_admin_progress %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-progress.css') }}?v=4">{% endif %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}?v=4">
-  <script src="{{ url_for('static', filename='js/sidebar.js') }}?v=2" defer></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}?v=6">
+  <script src="{{ url_for('static', filename='js/sidebar.js') }}?v=3" defer></script>
   {% if show_course_management %}<script src="{{ url_for('static', filename='js/admin-access.js') }}?v=1" defer></script>{% endif %}
 </head>
 <body{% if initial_theme == 'light' %} class="light-mode"{% endif %}>
@@ -515,8 +515,16 @@
     const sidebar = document.getElementById('sidebar-section');
     const overlay = document.getElementById('mobile-sidebar-overlay');
 
+    let drawerPreviousState = null;
     function openSidebar() {
+      if (window.innerWidth > 900 || sidebar.classList.contains('open')) return;
+      const background = [document.getElementById('main-header'), document.querySelector('.left-column')].filter(Boolean);
+      drawerPreviousState = {overflow: document.body.style.overflow, background: background.map(node => ({node, inert: node.inert}))};
+      background.forEach(node => { node.inert = true; });
       sidebar.inert = false;
+      sidebar.setAttribute('role', 'dialog');
+      sidebar.setAttribute('aria-modal', 'true');
+      sidebar.setAttribute('aria-label', 'Main navigation');
       hamburger.setAttribute('aria-expanded', 'true');
       sidebar.classList.add('open');
       overlay.classList.add('open');
@@ -528,12 +536,21 @@
     function closeSidebar() {
       const restoreMenuFocus = sidebar.contains(document.activeElement);
       sidebar.inert = window.innerWidth <= 900;
+      sidebar.removeAttribute('role');
+      sidebar.removeAttribute('aria-modal');
       hamburger.setAttribute('aria-expanded', 'false');
       sidebar.classList.remove('open');
       overlay.classList.remove('open');
       hamburger.classList.remove('open');
-      document.body.style.overflow = '';
-      if (restoreMenuFocus && window.innerWidth <= 900) hamburger.focus();
+      if (drawerPreviousState) {
+        document.body.style.overflow = drawerPreviousState.overflow;
+        drawerPreviousState.background.forEach(({node, inert}) => { node.inert = inert; });
+        drawerPreviousState = null;
+      }
+      if (restoreMenuFocus) {
+        if (window.innerWidth <= 900) hamburger.focus();
+        else document.getElementById('sidebar-profile-shortcut').focus();
+      }
     }
     window.closeSidebar = closeSidebar;
 

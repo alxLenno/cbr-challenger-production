@@ -26,6 +26,8 @@
 #sidebar-section .sidebar-signout-btn { color: var(--text-secondary); }
 #sidebar-section :is(button, a):focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 @media (max-width: 900px) {
+  /* Keep the sticky top bar below the mobile backdrop and drawer. */
+  #main-header { z-index: 100 !important; }
   #sidebar-section.sidebar-panel {
     position: fixed !important;
     top: 0 !important;
