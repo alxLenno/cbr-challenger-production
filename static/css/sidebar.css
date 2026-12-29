@@ -26,7 +26,39 @@
 #sidebar-section .sidebar-signout-btn { color: var(--text-secondary); }
 #sidebar-section :is(button, a):focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 @media (max-width: 900px) {
-  #sidebar-section.sidebar-panel { top: var(--header-height) !important; bottom: 0; height: calc(100dvh - var(--header-height)); width: min(300px, 88vw) !important; }
+  #sidebar-section.sidebar-panel {
+    position: fixed !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: auto !important;
+    width: min(320px, 88vw) !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100dvh;
+    margin: 0 !important;
+    box-sizing: border-box;
+    border: 0 !important;
+    border-right: 1px solid var(--panel-border) !important;
+    border-radius: 0 !important;
+    padding: max(1rem, env(safe-area-inset-top)) .75rem max(.75rem, env(safe-area-inset-bottom)) !important;
+    overflow: hidden;
+    z-index: 250;
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition: transform .25s ease, visibility .25s !important;
+  }
+  #sidebar-section.sidebar-panel.open {
+    transform: translateX(0);
+    visibility: visible;
+    box-shadow: 16px 0 48px #0004 !important;
+  }
+  #sidebar-section .sidebar-nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  #sidebar-section .sidebar-user-footer { flex: 0 0 auto; margin-top: .5rem; }
+  #sidebar-section .sidebar-user-info { min-width: 0; }
+  #sidebar-section .sidebar-user-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mobile-sidebar-overlay { position: fixed; inset: 0; z-index: 200; }
+
   #sidebar-section #sidebar-close { display: inline-flex; }
   #sidebar-section .tab-btn { min-height: 44px; }
 }

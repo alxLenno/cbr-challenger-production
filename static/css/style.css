@@ -1417,26 +1417,7 @@ table.score-table tr.laxity-row {
 
   .hamburger { display: flex; }
 
-  /* On mobile the sidebar becomes a fixed drawer */
-  .sidebar-panel {
-    position: fixed;
-    top: 0;
-    right: -100%;
-    width: min(340px, 90vw);
-    height: 100dvh;
-    z-index: 250;
-    border-radius: 0;
-    border-left: 1px solid var(--panel-border);
-    overflow-y: auto;
-    transition: right var(--transition-normal);
-    padding-top: calc(var(--header-height) + 1rem);
-  }
-
-  .sidebar-panel.open {
-    right: 0;
-    box-shadow: -20px 0 60px rgba(0,0,0,0.4);
-  }
-
+  /* Mobile drawer geometry is owned by sidebar.css. */
   .mobile-sidebar-overlay { display: block; }
 }
 
@@ -1914,29 +1895,8 @@ table.score-table td { color: #e2e8f0; }
   .brand { gap: 0.6rem; }
 }
 
-/* --- Mobile sidebar: slide from LEFT (consistent with mockup) --- */
+/* --- Mobile navigation content; drawer geometry lives in sidebar.css. --- */
 @media (max-width: 900px) {
-  .sidebar-panel {
-    left: -100% !important;
-    right: auto !important;
-    width: min(280px, 88vw) !important;
-    border-left: none !important;
-    border-right: 1px solid #1e293b !important;
-    box-shadow: 20px 0 60px rgba(0,0,0,0.5) !important;
-    padding-top: calc(var(--header-height) + 1rem) !important;
-    background: #0d1117 !important;
-    transition: left 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease !important;
-  }
-  .light-mode .sidebar-panel {
-    background: #ffffff !important;
-    border-right-color: #e2e8f0 !important;
-  }
-  .sidebar-panel.open {
-    left: 0 !important;
-    right: auto !important;
-    box-shadow: 20px 0 60px rgba(0,0,0,0.5) !important;
-  }
-
   /* Align sidebar tabs vertically on mobile screens */
   .sidebar-panel .tabs-header {
     flex-direction: column;
