@@ -1291,6 +1291,39 @@ function getStoredReadingPassages(dayData) {
   return legacy ? [legacy] : [];
 }
 
+// Continue from the latest reading before the selected date, within this reading round.
+function suggestReadingStart(state, dayNum) {
+  const selectedDate = addDays(state.commencingDate, dayNum - 1);
+  const round = Number(state.round || 1);
+  const records = (state.savedCards || []).filter(record => {
+    if (Number(record.round || 1) !== round) return false;
+    if (state.instanceId && record.instanceId === state.instanceId) return false;
+    return !(record.commencingDate === state.commencingDate && Number(record.currentCardId) === Number(state.currentCardId));
+  }).concat(state);
+  let latest = null;
+  for (const record of records) {
+    if (!record.commencingDate) continue;
+    for (const day of record.days || []) {
+      if (!(Number(day.dayNumber) > 0)) continue;
+      const date = addDays(record.commencingDate, Number(day.dayNumber) - 1);
+      if (date >= selectedDate || (latest && date < latest.date)) continue;
+      const passages = getStoredReadingPassages(day).filter(p => {
+        const book = CBR_DATA.bibleBooks.find(b => b.name === p.book);
+        return book && Number.isInteger(p.startChapter) && Number.isInteger(p.endChapter) && p.endChapter <= book.chapters;
+      });
+      if (passages.length) latest = {date, passage: passages[passages.length - 1]};
+    }
+  }
+  if (!latest) return null;
+  const index = CBR_DATA.bibleBooks.findIndex(b => b.name === latest.passage.book);
+  if (latest.passage.endChapter < CBR_DATA.bibleBooks[index].chapters) {
+    const chapter = latest.passage.endChapter + 1;
+    return {book: latest.passage.book, startChapter: chapter, endChapter: chapter};
+  }
+  const next = CBR_DATA.bibleBooks[index + 1];
+  return next ? {book: next.name, startChapter: 1, endChapter: 1} : null;
+}
+
 function getReadingPassagesFromForm() {
   const passages = [{
     book: elements.inputBibleBook.value,
@@ -1531,7 +1564,9 @@ function openDayModal(dayNum) {
   // Load values
   elements.inputWakingTime.value = wakingTimeVal;
   const savedReadingPassages = getStoredReadingPassages(dayData);
-  const primaryReadingPassage = savedReadingPassages[0] || {
+  const suggestedReading = !isViewingHistory && !savedReadingPassages.length && !dayData.bibleBook && !dayData.startChapter && !dayData.endChapter
+    ? suggestReadingStart(data, dayNum) : null;
+  const primaryReadingPassage = savedReadingPassages[0] || suggestedReading || {
     book: dayData.bibleBook || "",
     startChapter: dayData.startChapter || 0,
     endChapter: dayData.endChapter || 0
@@ -1539,7 +1574,12 @@ function openDayModal(dayNum) {
   elements.inputBibleBook.value = primaryReadingPassage.book;
   updateChapterDropdowns(primaryReadingPassage.startChapter, primaryReadingPassage.endChapter);
   renderAdditionalReadingPassages(savedReadingPassages.slice(1));
-  updateReadingPassagesSummary(savedReadingPassages);
+  updateReadingPassagesSummary();
+  const continuationHint = document.getElementById('reading-continuation-hint');
+  if (continuationHint) {
+    continuationHint.hidden = !suggestedReading;
+    continuationHint.textContent = suggestedReading ? `Continue from ${suggestedReading.book} ${suggestedReading.startChapter}. Adjust the range to what you read today.` : '';
+  }
   elements.inputMorningChapters.value = morningChaptersVal;
   elements.inputLaterChapters.value = laterChaptersVal;
   elements.inputRecitedMemory.checked = dayData.recitedMemory || false;

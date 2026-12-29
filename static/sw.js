@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cbr-challenger-v87';
+const CACHE_NAME = 'cbr-challenger-v88';
 const STATIC_ASSETS = [
   '/static/css/style.css',
   '/static/css/today.css',
