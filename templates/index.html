@@ -31,7 +31,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
 
   <script src="{{ url_for('static', filename='js/today-accordion.js') }}?v=1"></script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=64">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=65">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/today.css') }}?v=89">
 
 
@@ -44,7 +44,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/card-print.css') }}?v=74">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/bible-journey.css') }}?v=3">
   {% if show_admin_progress %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-progress.css') }}?v=4">{% endif %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}?v=6">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}?v=8">
   <script src="{{ url_for('static', filename='js/sidebar.js') }}?v=3" defer></script>
   {% if show_course_management %}<script src="{{ url_for('static', filename='js/admin-access.js') }}?v=1" defer></script>{% endif %}
 </head>
@@ -528,7 +528,6 @@
       hamburger.setAttribute('aria-expanded', 'true');
       sidebar.classList.add('open');
       overlay.classList.add('open');
-      hamburger.classList.add('open');
       document.body.style.overflow = 'hidden';
       document.getElementById('sidebar-close').focus();
     }
@@ -541,7 +540,6 @@
       hamburger.setAttribute('aria-expanded', 'false');
       sidebar.classList.remove('open');
       overlay.classList.remove('open');
-      hamburger.classList.remove('open');
       if (drawerPreviousState) {
         document.body.style.overflow = drawerPreviousState.overflow;
         drawerPreviousState.background.forEach(({node, inert}) => { node.inert = inert; });
