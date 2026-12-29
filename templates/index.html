@@ -69,6 +69,9 @@
         <div class="header-stat-pill danger" id="header-pill-laxity"><i data-lucide="zap" style="color:#fb7185;"></i> Laxity: <strong id="header-laxity-val">—</strong></div>
       </div>
       <div class="header-actions">
+        <button type="button" class="btn-icon ann-topbar-bell" id="ann-topbar-bell" aria-label="Notifications" title="Notifications">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="ann-topbar-count" class="ann-bell-count" hidden>0</span>
+        </button>
         <button type="button" class="header-profile-pill booklet-shortcut download-action download-action-icon" onclick="downloadChallengerBooklet()" aria-label="Download booklet" title="Download booklet">
           <svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
         </button>
@@ -128,6 +131,7 @@
           <section class="workspace-section evaluation-record-workspace" id="tab-evaluation-record" hidden><div class="evaluation-record-frame glass-panel"><div class="evaluation-record-toolbar"><div class="evaluation-record-heading"><span class="evaluation-record-eyebrow">CBR · MY RECORDS</span><h2>Evaluation Record</h2><p>Your card growth and course evaluation, together.</p></div><button type="button" class="btn download-action download-action-icon" onclick="printEvaluationRecord()" aria-label="Download evaluation record" title="Download evaluation record"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"/></svg></button></div><div id="evaluation-record-content"></div></div></section>
         </div>
         <div class="tab-content" id="tab-leaderboard">{% include 'components/leaderboard.html' %}</div>
+        <div class="tab-content" id="tab-notifications">{% include 'components/announcements.html' %}</div>
         <div class="tab-content" id="tab-offline-resources">{% include 'components/offline_resources.html' %}</div>
         <div class="tab-content" id="tab-reference">{% include 'components/reference.html' %}</div>
         {% if show_admin_progress %}
@@ -162,7 +166,7 @@
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
             </span>
             <span class="nav-label">Reference Guides</span>
-          </button><button type="button" class="tab-btn" data-tab="tab-offline-resources" aria-controls="tab-offline-resources"><span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></span><span class="nav-label">Offline Resources</span></button></div><div class="sidebar-nav-group"><p class="sidebar-group-title">Community</p><button type="button" class="tab-btn" data-tab="tab-leaderboard" aria-controls="tab-leaderboard">
+          </button><button type="button" class="tab-btn" data-tab="tab-offline-resources" aria-controls="tab-offline-resources"><span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></span><span class="nav-label">Offline Resources</span></button></div><div class="sidebar-nav-group"><p class="sidebar-group-title">Community</p>{% if show_announcement_publisher %}<button type="button" id="ann-notify-nav" class="tab-btn" data-tab="tab-notifications" aria-controls="tab-notifications"><span class="nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><span class="nav-label">Notify</span></button>{% endif %}<button type="button" class="tab-btn" data-tab="tab-leaderboard" aria-controls="tab-leaderboard">
             <span class="nav-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
             </span>
@@ -482,6 +486,8 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/offline-resources.css') }}?v=1">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/milestone.css') }}?v=1">
   <script src="{{ url_for('static', filename='js/milestone.js') }}?v=1" defer></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/announcements.css') }}?v=6">
+  <script src="{{ url_for('static', filename='js/announcements.js') }}?v=12" defer></script>
   <!-- Lucide Icons & Application Runner -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="{{ url_for('static', filename='js/data.js') }}?v=10"></script>

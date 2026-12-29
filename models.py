@@ -261,3 +261,23 @@ def auto_migrate_db(app):
         except Exception as e:
             print("Auto-migration note:", e)
             db.session.rollback()
+
+
+class Announcement(db.Model):
+    __tablename__ = 'announcements'
+    id = db.Column(db.Integer, primary_key=True)
+    author_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    title = db.Column(db.String(160), nullable=False)
+    body = db.Column(db.Text, nullable=False)
+    audience = db.Column(db.String(12), nullable=False)
+    group_ids = db.Column(db.JSON, nullable=False, default=list)
+    poster = db.Column(db.String(80), nullable=True)
+    created_at = db.Column(db.String(32), nullable=False)
+    archived = db.Column(db.Boolean, nullable=False, default=False)
+
+
+class AnnouncementRead(db.Model):
+    __tablename__ = 'announcement_reads'
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), primary_key=True)
+    announcement_id = db.Column(db.Integer, db.ForeignKey('announcements.id'), primary_key=True)
+    read_at = db.Column(db.String(32), nullable=False)

@@ -1,0 +1,77 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+function setup(admin,missing=[]){
+ const nodes=new Map(),listeners={},drawn=[];
+ function node(id){if(!nodes.has(id))nodes.set(id,{id,hidden:false,value:'',textContent:'',innerHTML:'',dataset:{},disabled:false,style:{},events:{},addEventListener(event,fn){this.events[event]=fn;},setAttribute(){},querySelectorAll(){return [];},querySelector(){return null;}});return nodes.get(id);}
+ const form=node('ann-form');form.elements={audience:{value:'all'},template:{value:'none'}};
+ node('ann-date').value='2027-01-10';node('ann-time').value='11:00';node('ann-venue').value='PEG hall';
+ node('ann-preview-dialog').showModal=function(){this.open=true};node('ann-preview-dialog').close=function(){this.open=false};
+ node('ann-canvas').getContext=()=>({set font(value){drawn.push('font:'+value)},drawImage(){drawn.push('background-image')},fill(){drawn.push('background-pattern')},fillRect(){},beginPath(){},arc(){},stroke(){},measureText(t){return {width:t.length*25}},fillText(text){drawn.push(text)}});
+ const data={csrf:'test',posts:[],unread:0,canPublish:true,canPublishAll:admin,groups:[{id:11,name:'PEG 11',cohort:'Cohort 18'}]};
+ const root=node('announcement-workspace');root.querySelector=selector=>selector.includes('checked')?{checked:true}:selector.includes('value="11"')?{checked:true}:null;
+ const c=vm.createContext({document:{hidden:false,getElementById:id=>missing.includes(id)?null:node(id),addEventListener(e,f){listeners[e]=f}},fetch:async()=>({ok:true,json:async()=>data}),URLSearchParams,location:{search:''},setInterval(){},setTimeout(){},URL,FormData,Image:class{constructor(){this.naturalWidth=1200;this.naturalHeight=900;}set src(value){if(this.onload)this.onload();}},console});
+ vm.runInContext(fs.readFileSync('static/js/announcements.js','utf8'),c);listeners.DOMContentLoaded();
+ return {nodes,node,form,drawn,ready:()=>new Promise(resolve=>setImmediate(resolve))};
+}
+test('leader composer excludes whole-team publishing and previews escaped content',async()=>{
+ const s=setup(false);await s.ready();assert.equal(s.node('ann-all-label').hidden,true);assert.equal(s.form.elements.audience.value,'pegs');
+ s.node('ann-title').value='<script>alert(1)</script>';s.node('ann-body').value='Bring your cards.';
+ s.form.events.submit({preventDefault(){}});
+ assert.equal(s.node('ann-preview-dialog').open,true);assert.match(s.node('ann-preview-content').innerHTML,/&lt;script&gt;/);assert.doesNotMatch(s.node('ann-preview-content').innerHTML,/<script>/);
+});
+test('all three branded poster styles reflect editable content and event details',async()=>{
+ const s=setup(true);await s.ready();assert.equal(s.node('ann-all-label').hidden,false);
+ s.node('ann-title').value='Our PEG gathering';s.node('ann-body').value='Grow together in the Word.';
+ for(const style of ['lesson','celebration','reminder']){
+  s.form.elements.template.value=style;s.form.events.input();assert.equal(s.node('ann-canvas').hidden,false);assert.equal(s.node('ann-download-poster').hidden,false);
+  assert.ok(s.drawn.includes('CBR'));assert.ok(s.drawn.includes('Our PEG gathering'));assert.ok(s.drawn.includes('PEG hall'));assert.ok(s.drawn.includes('2027-01-10 · 11:00'));
+ }
+});
+
+test('background images, typography controls and background removal redraw the poster',async()=>{
+ const s=setup(true);await s.ready();s.form.elements.template.value='lesson';
+ s.node('ann-title').value='Custom poster';s.node('ann-font').value='serif';s.node('ann-body-font').value='hand';s.node('ann-font-weight').value='900';s.node('ann-font-size').value='80';
+ s.form.events.input();assert.ok(s.drawn.includes('font:900 80px Georgia'));assert.ok(s.drawn.includes('font:32px CBRHand, cursive'));
+ s.node('ann-background').files=[new Blob(['image'],{type:'image/png'})];s.node('ann-background').events.change();
+ assert.ok(s.drawn.includes('background-image'));assert.equal(s.node('ann-remove-background').hidden,false);
+ s.node('ann-remove-background').events.click();assert.equal(s.node('ann-remove-background').hidden,true);assert.equal(s.node('ann-background').value,'');
+});
+
+test('outdated page markup shows a refresh notice without crashing initialization',()=>{
+ const s=setup(true,['ann-background']);
+ assert.match(s.node('ann-status').textContent,/Refresh this page/);
+ assert.equal(s.form.events.submit,undefined);
+});
+
+test('default backgrounds work without uploads and can be shuffled',async()=>{
+ const s=setup(true);await s.ready();s.form.elements.template.value='lesson';
+ s.form.events.input();s.node('ann-shuffle-background').events.click();
+ assert.equal(s.node('ann-canvas').hidden,false);
+ assert.equal(s.node('ann-background').value,'');
+ assert.ok(s.drawn.includes('CBR'));
+});
+
+test('random typography stays stable during editing and uses coordinated font controls',async()=>{
+ const s=setup(true);await s.ready();s.form.elements.template.value='lesson';
+ s.node('ann-shuffle-typography').events.click();
+ const ids=['ann-font','ann-body-font','ann-font-weight','ann-font-size'];
+ const chosen=ids.map(id=>s.node(id).value);
+ s.node('ann-title').value='Updated title';s.form.events.input();
+ assert.deepEqual(ids.map(id=>s.node(id).value),chosen);
+ assert.ok(['sans','serif','display','hand'].includes(chosen[0]));
+ assert.ok(['sans','serif'].includes(chosen[1]));
+});
+
+test('poster message and supplementary information remain separate',async()=>{
+ const s=setup(true);await s.ready();s.form.elements.template.value='lesson';
+ s.node('ann-poster-message').value='Come celebrate together';s.node('ann-body').value='Bring your notebook. Contact the PEG leader for transport.';
+ s.form.events.input();assert.ok(s.drawn.includes('Come celebrate together'));
+ assert.ok(!s.drawn.includes(s.node('ann-body').value));
+});
+
+test('an older page missing the optional poster message still loads notifications',async()=>{
+ const s=setup(true,['ann-poster-message']);await s.ready();
+ assert.equal(s.node('ann-status').textContent,'');
+ assert.equal(s.node('ann-compose-tab').hidden,false);
+ s.form.elements.template.value='lesson';s.form.events.input();
+ assert.ok(s.drawn.includes('Join us as we grow in the Word.'));
+});

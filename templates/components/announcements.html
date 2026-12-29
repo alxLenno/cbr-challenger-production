@@ -1,0 +1,36 @@
+<section class="announcements" id="announcement-workspace">
+  <div class="ann-page-heading"><div><span class="ann-eyebrow">CBR COMMUNITY</span><h1>Your community, connected.</h1><p>Announcements, upcoming gatherings and encouragement—all in one place.</p></div><button type="button" class="btn btn-secondary" id="ann-refresh">Refresh</button></div>
+  <div class="ann-tabs" aria-label="Announcement views"><button type="button" data-ann-view="wall" aria-pressed="true">Announcement wall</button><button type="button" data-ann-view="new" aria-pressed="false">Unread <span id="ann-unread-count">0</span></button><button type="button" data-ann-view="archived" aria-pressed="false" id="ann-archived-tab" hidden>Archived</button><button type="button" data-ann-view="compose" aria-pressed="false" id="ann-compose-tab" hidden>Create announcement</button></div>
+  <p id="ann-status" role="status" aria-live="polite"></p>
+  <div id="ann-wall" class="ann-wall"></div>
+  <section id="ann-composer" class="glass-panel" hidden>
+    <div class="ann-composer-heading"><h2>Create an announcement</h2><p>Choose your audience, add your message and preview before publishing.</p></div>
+    <form id="ann-form">
+      <div class="ann-compose-grid"><div class="ann-message-panel"><div class="ann-section-title"><span>01</span><div><h3>Message &amp; audience</h3><p>Share the right update with the right people.</p></div></div>
+        <label for="ann-title">Title</label><input id="ann-title" name="title" maxlength="160" required placeholder="e.g. Our next PEG gathering">
+        <label for="ann-body">Additional information</label><textarea id="ann-body" name="body" rows="6" maxlength="5000" required placeholder="Add details beyond the poster: preparation, what to bring, contacts or helpful links."></textarea>
+        <fieldset class="ann-audience"><legend>Audience</legend><label id="ann-all-label"><input type="radio" name="audience" value="all" checked> Everyone in the app</label><label><input type="radio" name="audience" value="pegs"> Selected PEGs</label><div id="ann-groups"></div><p id="ann-role-hint"></p></fieldset>
+        <div class="ann-event-fields"><div><label for="ann-date">Event date (optional)</label><input id="ann-date" type="date"></div><div><label for="ann-time">Time (optional)</label><input id="ann-time" type="time"></div></div>
+        <label for="ann-venue">Venue or meeting link (optional)</label><input id="ann-venue" maxlength="180" placeholder="Venue or online meeting details">
+      </div><div class="ann-poster-panel"><div class="ann-section-title"><span>02</span><div><h3>Make it visual</h3><p>A branded poster, styled your way.</p></div></div>
+        <fieldset class="ann-template-options"><legend>Poster style</legend><label><input type="radio" name="template" value="none" checked> Message / uploaded poster</label><label><input type="radio" name="template" value="lesson"> Lesson · Forest &amp; gold</label><label><input type="radio" name="template" value="celebration"> Gathering · Celebration</label><label><input type="radio" name="template" value="reminder"> Reminder · Clean &amp; clear</label></fieldset>
+        <p class="ann-help">Templates carry CBR / The Word Feast branding. Your title, message and event details fill the design automatically.</p>
+        <label for="ann-poster-message">Short poster message</label><textarea id="ann-poster-message" rows="3" maxlength="340" placeholder="A brief invitation or key message for the poster only."></textarea><p class="ann-help">The poster includes this short message and event details. Additional information appears beside it on the wall.</p>
+        <div class="ann-poster-preview"><canvas id="ann-canvas" width="1080" height="1350" hidden aria-label="Branded poster preview"></canvas><img id="ann-upload-preview" alt="Your uploaded announcement poster" hidden></div>
+        <details id="ann-design-controls" hidden><summary>Customize design &amp; typography<span>Colours, background and fonts</span></summary><div class="ann-customize-body">
+          <p class="ann-help">A unique background is generated automatically with varied colours and patterns. Shuffle for a fresh design or upload your own photo.</p><button type="button" class="btn btn-secondary btn-small" id="ann-shuffle-background">Shuffle design</button><button type="button" class="btn btn-secondary btn-small" id="ann-shuffle-typography">Shuffle text style</button><p class="ann-help">Coordinated font pairs and balanced layouts keep each design consistent. You can adjust the fonts below.</p>
+          <label for="ann-background">Background photo</label><input id="ann-background" type="file" accept="image/png,image/jpeg,image/webp"><p class="ann-help">Use your own image · up to 4 MB. The image fills the poster with a centered crop.</p><button type="button" class="btn btn-secondary btn-small" id="ann-remove-background" hidden>Remove background</button>
+          <label for="ann-overlay">Readability overlay</label><input id="ann-overlay" type="range" min="30" max="90" value="65" aria-label="Background readability overlay">
+          <label for="ann-font">Heading font</label><select id="ann-font"><option value="sans">Modern sans</option><option value="serif">Classic serif</option><option value="display">Bold display</option><option value="hand">Handwritten</option></select>
+          <label for="ann-body-font">Message font</label><select id="ann-body-font"><option value="sans">Modern sans</option><option value="serif">Classic serif</option><option value="hand">Handwritten</option></select>
+          <label for="ann-font-weight">Heading weight</label><input id="ann-font-weight" type="range" min="400" max="900" step="100" value="700" aria-label="Heading font weight">
+          <label for="ann-font-size">Heading size</label><input id="ann-font-size" type="range" min="44" max="80" value="66" aria-label="Heading font size">
+        </div></details>
+        <label for="ann-poster">Attach a finished poster (optional)</label><input id="ann-poster" type="file" accept="image/png,image/jpeg,image/webp"><p class="ann-help">PNG, JPEG or WebP · up to 4 MB. Select “Message / uploaded poster” to use your file.</p>
+        <button type="button" class="btn btn-secondary" id="ann-download-poster" hidden>Download poster PNG</button>
+      </div></div>
+      <div class="ann-form-footer"><p>Only your selected audience can view this announcement and its poster.</p><button class="btn btn-primary" id="ann-preview-button" type="submit">Preview announcement</button></div>
+    </form>
+  </section>
+  <dialog id="ann-preview-dialog" aria-labelledby="ann-preview-title"><div class="ann-preview-header"><h2 id="ann-preview-title">Review announcement</h2><button type="button" class="btn btn-secondary" id="ann-close-preview">Close</button></div><div id="ann-preview-content"></div><p id="ann-publish-status" role="status"></p><button type="button" class="btn btn-primary" id="ann-confirm-publish">Publish announcement</button></dialog>
+</section>
