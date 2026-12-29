@@ -64,7 +64,7 @@ class AnnouncementTest(unittest.TestCase):
         page=client.get('/')
         self.assertEqual(page.status_code,200)
         html=page.get_data(as_text=True)
-        for text in ['ann-message-panel','ann-poster-panel','Message &amp; audience','Make it visual','ann-shuffle-typography','announcements.css?v=6']:
+        for text in ['ann-message-panel','ann-poster-panel','Message &amp; audience','Make it visual','ann-shuffle-typography','announcements.css?v=8']:
             self.assertIn(text,html)
 
     def test_audiences_attachments_reads_and_role_boundaries(self):

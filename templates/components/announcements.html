@@ -2,7 +2,8 @@
   <div class="ann-page-heading"><div><span class="ann-eyebrow">CBR COMMUNITY</span><h1>Your community, connected.</h1><p>Announcements, upcoming gatherings and encouragement—all in one place.</p></div><button type="button" class="btn btn-secondary" id="ann-refresh">Refresh</button></div>
   <div class="ann-tabs" aria-label="Announcement views"><button type="button" data-ann-view="wall" aria-pressed="true">Announcement wall</button><button type="button" data-ann-view="new" aria-pressed="false">Unread <span id="ann-unread-count">0</span></button><button type="button" data-ann-view="archived" aria-pressed="false" id="ann-archived-tab" hidden>Archived</button><button type="button" data-ann-view="compose" aria-pressed="false" id="ann-compose-tab" hidden>Create announcement</button></div>
   <p id="ann-status" role="status" aria-live="polite"></p>
-  <div id="ann-wall" class="ann-wall"></div>
+  <div id="ann-wall" class="ann-wall" aria-label="Announcements"></div>
+  <section id="ann-detail" class="ann-detail" aria-labelledby="ann-reader-title" hidden><button type="button" class="btn btn-secondary ann-back-button" id="ann-back-to-list">← Back to announcements</button><div id="ann-detail-content"></div></section>
   <section id="ann-composer" class="glass-panel" hidden>
     <div class="ann-composer-heading"><h2>Create an announcement</h2><p>Choose your audience, add your message and preview before publishing.</p></div>
     <form id="ann-form">

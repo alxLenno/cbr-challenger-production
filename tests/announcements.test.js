@@ -10,7 +10,7 @@ function setup(admin,missing=[],random=Math.random){
  const root=node('announcement-workspace');root.querySelector=selector=>selector.includes('checked')?{checked:true}:selector.includes('value="11"')?{checked:true}:null;
  const c=vm.createContext({document:{hidden:false,getElementById:id=>missing.includes(id)?null:node(id),addEventListener(e,f){listeners[e]=f}},fetch:async()=>({ok:true,json:async()=>data}),URLSearchParams,location:{search:''},setInterval(){},setTimeout(){},URL,FormData,Image:class{constructor(){this.naturalWidth=1200;this.naturalHeight=900;}set src(value){if(this.onload)this.onload();}},console,Math:Object.assign(Object.create(Math),{random})});
  vm.runInContext(fs.readFileSync('static/js/announcements.js','utf8'),c);listeners.DOMContentLoaded();
- return {nodes,node,form,drawn,ready:()=>new Promise(resolve=>setImmediate(resolve))};
+ return {nodes,node,form,drawn,data,ready:()=>new Promise(resolve=>setImmediate(resolve))};
 }
 test('leader composer excludes whole-team publishing and previews escaped content',async()=>{
  const s=setup(false);await s.ready();assert.equal(s.node('ann-all-label').hidden,true);assert.equal(s.form.elements.audience.value,'pegs');
@@ -124,4 +124,38 @@ test('stripe patterns can combine with scene illustrations independently',async(
  const s=setup(true,[],()=>values[call++%values.length]);await s.ready();s.form.elements.template.value='lesson';s.form.events.input();
  assert.equal(s.node('ann-canvas').dataset.pattern,'vertical-stripes');
  assert.match(s.node('ann-canvas').dataset.artwork,/biblical-gathering/);
+});
+
+test('announcements open from compact list into focused detail and return to the list',async()=>{
+ const s=setup(true);await s.ready();
+ s.data.posts=[{id:42,title:'Reading gathering',body:'Bring a notebook. <script>unsafe</script>',audience:'all',groups:[],author:'Course team',createdAt:'2026-12-01T10:00:00',unread:false,canManage:true,posterUrl:'/api/announcements/42/poster'}];
+ await s.node('ann-refresh').events.click();
+ assert.match(s.node('ann-wall').innerHTML,/ann-list-item/);assert.match(s.node('ann-wall').innerHTML,/data-ann-open="42"/);
+ const target={closest:selector=>selector==='[data-ann-open]'?{dataset:{annOpen:'42'}}:null};
+ await s.node('announcement-workspace').events.click({target});
+ assert.equal(s.node('ann-wall').hidden,true);assert.equal(s.node('ann-detail').hidden,false);
+ assert.match(s.node('ann-detail-content').innerHTML,/ann-reader-poster/);assert.match(s.node('ann-detail-content').innerHTML,/Additional information/);
+ assert.match(s.node('ann-detail-content').innerHTML,/&lt;script&gt;/);assert.doesNotMatch(s.node('ann-detail-content').innerHTML,/<script>/);
+ s.node('ann-back-to-list').events.click();assert.equal(s.node('ann-detail').hidden,true);assert.equal(s.node('ann-wall').hidden,false);
+});
+
+test('empty unread list provides a route back to all announcements',async()=>{
+ const s=setup(true);await s.ready();
+ await s.node('announcement-workspace').events.click({target:{closest:selector=>selector==='[data-ann-view]'?{dataset:{annView:'new'}}:null}});
+ assert.match(s.node('ann-wall').innerHTML,/You’re all caught up/);
+ assert.match(s.node('ann-wall').innerHTML,/View all announcements/);
+ assert.match(s.node('ann-wall').innerHTML,/data-ann-view="wall"/);
+});
+
+test('Today shows only three recent audience-visible posts and opens their detail',async()=>{
+ const s=setup(true);await s.ready();
+ assert.equal(s.node('today-recent-announcements').hidden,true);
+ s.data.posts=[1,2,3,4].map(id=>({id,title:`Update ${id}`,body:'Helpful details',audience:'all',groups:[],author:'Team',createdAt:'2026-12-01T10:00:00',unread:false,canManage:false}));
+ s.data.archivedPosts=[{id:99,title:'Archived post'}];
+ await s.node('ann-refresh').events.click();
+ const html=s.node('today-recent-announcement-list').innerHTML;
+ assert.equal(s.node('today-recent-announcements').hidden,false);
+ assert.match(html,/Update 3/);assert.doesNotMatch(html,/Update 4|Archived post/);
+ await s.node('today-recent-announcement-list').events.click({target:{closest:()=>({dataset:{recentAnnOpen:'2'}})}});
+ assert.equal(s.node('ann-detail').hidden,false);assert.match(s.node('ann-detail-content').innerHTML,/Update 2/);
 });

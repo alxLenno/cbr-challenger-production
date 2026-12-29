@@ -30,92 +30,27 @@
     </div>
   </section>
 
-  <!-- ── TOP SECTION: 5 SHORT CARDS ── -->
-  <div class="today-section-heading">
-    <h3>At a glance</h3>
-    <span>Your key disciplines for today</span>
-  </div>
-  <div class="today-core-grid">
-    <!-- Scripture Reading -->
-    <div class="core-card glass-panel" id="today-card-reading">
-      <div class="core-card-top">
-        <div class="core-icon icon-reading">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
-          </svg>
-        </div>
-        <span class="core-status pending" id="today-status-reading">Pending</span>
+  <section class="today-essentials glass-panel" aria-labelledby="today-essentials-heading">
+    <h3 id="today-essentials-heading">At a glance</h3>
+    <dl class="today-essentials-list">
+      <div>
+        <dt>Scripture reading</dt>
+        <dd><span id="today-reading-target">Target: 1 Chapter</span><span class="core-status pending" id="today-status-reading">Pending</span></dd>
       </div>
-      <div class="core-info">
-        <div class="core-title">Scripture Reading</div>
-        <div class="core-sub" id="today-reading-target">Target: 1 Chapter</div>
+      <div>
+        <dt>Early rising</dt>
+        <dd><span id="today-waking-target">Limit: 5:45 AM</span><span class="core-status pending" id="today-status-waking">Not Logged</span></dd>
       </div>
-    </div>
-
-    <!-- Early Rising -->
-    <div class="core-card glass-panel" id="today-card-waking">
-      <div class="core-card-top">
-        <div class="core-icon icon-waking">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/>
-          </svg>
-        </div>
-        <span class="core-status pending" id="today-status-waking">Not Logged</span>
+      <div>
+        <dt>PE group</dt>
+        <dd><span>Share your devotional</span><span class="core-status reminder" id="today-status-pe">Reminder</span></dd>
       </div>
-      <div class="core-info">
-        <div class="core-title">Early Rising</div>
-        <div class="core-sub" id="today-waking-target">Limit: 5:45 AM</div>
+      <div>
+        <dt>Consistency barrier</dt>
+        <dd><span>Overcome weaknesses</span><span class="core-status clear" id="today-status-barriers">Clear</span></dd>
       </div>
-    </div>
-
-    <!-- Daily Reading -->
-    <div class="core-card glass-panel" id="today-card-daily" role="button" tabindex="0" aria-label="Open today's daily reading" style="cursor: pointer;" onclick="toggleAccord('daily')" onkeydown="if(event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggleAccord('daily'); }">
-      <div class="core-card-top">
-        <div class="core-icon icon-psalm">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 6H5a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h13l4-3.5L18 6Z"/><path d="M12 13v8"/><path d="M8 21h8"/>
-          </svg>
-        </div>
-        <span class="core-status bonus" id="today-status-daily">Reading</span>
-      </div>
-      <div class="core-info">
-        <div class="core-title" id="today-daily-title">Psalm 119</div>
-        <div class="core-sub" id="today-daily-target">Pray assigned verse</div>
-      </div>
-    </div>
-
-    <!-- Prayer & Fellowship -->
-    <div class="core-card glass-panel" id="today-card-pe">
-      <div class="core-card-top">
-        <div class="core-icon icon-pe">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-          </svg>
-        </div>
-        <span class="core-status reminder" id="today-status-pe">Reminder</span>
-      </div>
-      <div class="core-info">
-        <div class="core-title">PE Group</div>
-        <div class="core-sub">Share devotional</div>
-      </div>
-    </div>
-
-    <!-- Consistency Barrier -->
-    <div class="core-card glass-panel" id="today-card-barriers">
-      <div class="core-card-top">
-        <div class="core-icon icon-barrier">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-          </svg>
-        </div>
-        <span class="core-status clear" id="today-status-barriers">Clear</span>
-      </div>
-      <div class="core-info">
-        <div class="core-title">Consistency Barrier</div>
-        <div class="core-sub">Overcome Weaknesses</div>
-      </div>
-    </div>
-  </div>
+    </dl>
+  </section>
 
   <!-- ── BOTTOM SECTION: WORKSPACE (Closed by default) ── -->
   <div class="today-section-heading today-workspace-heading">
@@ -261,6 +196,11 @@
     </div>
 
   </div>
+
+  <section id="today-recent-announcements" class="today-recent-announcements glass-panel" aria-labelledby="today-recent-announcements-title" hidden>
+    <div class="today-recent-heading"><div><span class="today-eyebrow">Community updates</span><h3 id="today-recent-announcements-title">Recent announcements</h3></div><button type="button" class="btn btn-secondary btn-small" id="today-view-announcements">View all</button></div>
+    <div id="today-recent-announcement-list"></div>
+  </section>
 
   <canvas id="today-verse-canvas" style="display:none;"></canvas>
   <canvas id="today-daily-canvas" style="display:none;"></canvas>
