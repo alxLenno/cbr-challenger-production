@@ -1,14 +1,14 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-function setup(admin,missing=[]){
+function setup(admin,missing=[],random=Math.random){
  const nodes=new Map(),listeners={},drawn=[];
  function node(id){if(!nodes.has(id))nodes.set(id,{id,hidden:false,value:'',textContent:'',innerHTML:'',dataset:{},disabled:false,style:{},events:{},addEventListener(event,fn){this.events[event]=fn;},setAttribute(){},querySelectorAll(){return [];},querySelector(){return null;}});return nodes.get(id);}
  const form=node('ann-form');form.elements={audience:{value:'all'},template:{value:'none'}};
  node('ann-date').value='2027-01-10';node('ann-time').value='11:00';node('ann-venue').value='PEG hall';
  node('ann-preview-dialog').showModal=function(){this.open=true};node('ann-preview-dialog').close=function(){this.open=false};
- node('ann-canvas').getContext=()=>({set font(value){drawn.push('font:'+value)},drawImage(){drawn.push('background-image')},fill(){drawn.push('background-pattern')},fillRect(){},beginPath(){},arc(){},stroke(){},measureText(t){return {width:t.length*25}},fillText(text){drawn.push(text)}});
+ node('ann-canvas').getContext=()=>({set font(value){drawn.push('font:'+value)},drawImage(){drawn.push('background-image')},fill(){drawn.push('background-pattern')},fillRect(){},ellipse(){},moveTo(){},lineTo(){},closePath(){},beginPath(){},arc(){},stroke(){},measureText(t){return {width:t.length*25}},fillText(text){drawn.push(text)}});
  const data={csrf:'test',posts:[],unread:0,canPublish:true,canPublishAll:admin,groups:[{id:11,name:'PEG 11',cohort:'Cohort 18'}]};
  const root=node('announcement-workspace');root.querySelector=selector=>selector.includes('checked')?{checked:true}:selector.includes('value="11"')?{checked:true}:null;
- const c=vm.createContext({document:{hidden:false,getElementById:id=>missing.includes(id)?null:node(id),addEventListener(e,f){listeners[e]=f}},fetch:async()=>({ok:true,json:async()=>data}),URLSearchParams,location:{search:''},setInterval(){},setTimeout(){},URL,FormData,Image:class{constructor(){this.naturalWidth=1200;this.naturalHeight=900;}set src(value){if(this.onload)this.onload();}},console});
+ const c=vm.createContext({document:{hidden:false,getElementById:id=>missing.includes(id)?null:node(id),addEventListener(e,f){listeners[e]=f}},fetch:async()=>({ok:true,json:async()=>data}),URLSearchParams,location:{search:''},setInterval(){},setTimeout(){},URL,FormData,Image:class{constructor(){this.naturalWidth=1200;this.naturalHeight=900;}set src(value){if(this.onload)this.onload();}},console,Math:Object.assign(Object.create(Math),{random})});
  vm.runInContext(fs.readFileSync('static/js/announcements.js','utf8'),c);listeners.DOMContentLoaded();
  return {nodes,node,form,drawn,ready:()=>new Promise(resolve=>setImmediate(resolve))};
 }
@@ -30,7 +30,7 @@ test('all three branded poster styles reflect editable content and event details
 test('background images, typography controls and background removal redraw the poster',async()=>{
  const s=setup(true);await s.ready();s.form.elements.template.value='lesson';
  s.node('ann-title').value='Custom poster';s.node('ann-font').value='serif';s.node('ann-body-font').value='hand';s.node('ann-font-weight').value='900';s.node('ann-font-size').value='80';
- s.form.events.input();assert.ok(s.drawn.includes('font:900 80px Georgia'));assert.ok(s.drawn.includes('font:32px CBRHand, cursive'));
+ s.form.events.input();assert.ok(s.drawn.includes('font:900 80px Georgia'));assert.ok(s.drawn.some(value=>/^font:\d+px CBRHand, cursive$/.test(value)));
  s.node('ann-background').files=[new Blob(['image'],{type:'image/png'})];s.node('ann-background').events.change();
  assert.ok(s.drawn.includes('background-image'));assert.equal(s.node('ann-remove-background').hidden,false);
  s.node('ann-remove-background').events.click();assert.equal(s.node('ann-remove-background').hidden,true);assert.equal(s.node('ann-background').value,'');
@@ -74,4 +74,26 @@ test('an older page missing the optional poster message still loads notification
  assert.equal(s.node('ann-compose-tab').hidden,false);
  s.form.elements.template.value='lesson';s.form.events.input();
  assert.ok(s.drawn.includes('Join us as we grow in the Word.'));
+});
+
+test('generated backgrounds cover all sixteen illustration families',async()=>{
+ const found=new Set();
+ for(let seed=1;seed<=64;seed++){
+  const s=setup(true,[],()=>seed/100);await s.ready();s.form.elements.template.value='lesson';s.form.events.input();
+  found.add(s.node('ann-canvas').dataset.pattern);
+ }
+ assert.equal(found.size,16);
+ for(const family of ['avatars','readers','community','books','botanical','stars'])assert.ok(found.has(family));
+});
+
+test('random palettes keep text contrast and layout stable while editing',async()=>{
+ const luminance=hex=>{const v=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return v[0]*.2126+v[1]*.7152+v[2]*.0722;};
+ const contrast=(a,b)=>(Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
+ for(let seed=1;seed<=6;seed++){
+  const s=setup(true,[],()=>seed/7);await s.ready();s.form.elements.template.value='reminder';s.node('ann-shuffle-typography').events.click();
+  const c=s.node('ann-canvas'),palette=JSON.parse(c.dataset.palette),layout=c.dataset.layout;
+  assert.ok(contrast(palette.ink,palette.light)>=4.5);assert.ok(contrast(palette.muted,palette.light)>=4.5);
+  assert.ok(contrast(palette.accentDark,palette.dark)>=4.5);assert.ok(contrast(palette.accentLight,palette.light)>=4.5);
+  s.form.events.input();assert.equal(c.dataset.layout,layout);assert.deepEqual(JSON.parse(c.dataset.palette),palette);
+ }
 });
