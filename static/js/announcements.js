@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   return;
  }
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- let data=null,view='wall',posterFile=null,posterURL=null,publishing=false,backgroundImage=null,backgroundURL=null,backgroundVersion=0,defaultBackground=Math.floor(Math.random()*2147483646)+1;
+ let data=null,view='wall',posterFile=null,posterURL=null,publishing=false,backgroundImage=null,backgroundURL=null,backgroundVersion=0,defaultBackground=Math.floor(Math.random()*2147483646)+1,patternIndex=Math.floor(Math.random()*20),sceneChoice=Math.floor(Math.random()*3);
  function status(text,error=false){$('ann-status').textContent=text;$('ann-status').dataset.error=String(error);}
  async function api(url,options={}){const r=await fetch(url,{cache:'no-store',...options,headers:{'X-CSRF-Token':data?.csrf||'',...options.headers}});const result=await r.json().catch(()=>({}));if(!r.ok)throw Error(result.error||'Could not complete this action. Refresh and try again.');return result;}
  function bodyText(){const extra=$('ann-body').value.trim();if(form.elements.template.value!=='none'||posterFile)return extra;return [extra,$('ann-date').value?`Date: ${$('ann-date').value}`:'',$('ann-time').value?`Time: ${$('ann-time').value}`:'',$('ann-venue').value.trim()?`Venue: ${$('ann-venue').value.trim()}`:''].filter(Boolean).join('\n');}
@@ -20,31 +20,28 @@ document.addEventListener('DOMContentLoaded',()=>{
  async function load(){try{const next=await api('/api/announcements');const first=!data;data=next;$('ann-unread-count').textContent=data.unread;const badge=$('ann-topbar-count');if(badge){badge.hidden=!data.unread;badge.textContent=data.unread>99?'99+':data.unread;}const bell=$('ann-topbar-bell');if(bell)bell.setAttribute('aria-label',data.unread?`Notifications, ${data.unread} unread`:'Notifications');const notify=$('ann-notify-nav');if(notify)notify.hidden=!data.canPublish;$('ann-compose-tab').hidden=!data.canPublish;if($('ann-archived-tab'))$('ann-archived-tab').hidden=!data.canPublish;if(first){$('ann-all-label').hidden=!data.canPublishAll;if(!data.canPublishAll)form.elements.audience.value='pegs';$('ann-groups').innerHTML=data.groups.map(g=>`<label><input type="checkbox" name="groups" value="${g.id}">${esc(g.name)} · ${esc(g.cohort)}</label>`).join('')||'<p>No eligible PEGs. Create a PEG before publishing a group announcement.</p>';$('ann-role-hint').textContent=data.canPublishAll?'You can publish to everyone or selected PEGs.':'You can publish only to the PEGs you currently lead.';updateAudience();}if(!data.canPublish&&['compose','archived'].includes(view))switchView('wall');renderWall();status('');}catch(e){status(e.message,true);}}
  function wrap(ctx,text,x,y,width,line,maxLines,align='left'){ctx.textAlign=align;if(align==='center')x+=width/2;const words=String(text).split(/\s+/).flatMap(word=>{if(ctx.measureText(word).width<=width)return [word];const chunks=[];let chunk='';for(const ch of word){if(ctx.measureText(chunk+ch).width>width&&chunk){chunks.push(chunk);chunk='';}chunk+=ch;}if(chunk)chunks.push(chunk);return chunks;});let current='',count=0;for(let i=0;i<words.length;i++){const next=current?current+' '+words[i]:words[i];if(ctx.measureText(next).width>width&&current){ctx.fillText(current,x,y);y+=line;if(++count>=maxLines){ctx.fillText('…',x,y);return y+line;}current=words[i];}else current=next;}if(current){ctx.fillText(current,x,y);y+=line;}return y;}
  const palettes=[
-  {name:'Forest & gold',dark:'#073d2e',light:'#f3f7ed',accentDark:'#f5cc63',accentLight:'#14563c',ink:'#123c2e',muted:'#385247'},
-  {name:'Navy & parchment',dark:'#142c48',light:'#f5f1e8',accentDark:'#edc884',accentLight:'#26476a',ink:'#182e47',muted:'#3f5062'},
-  {name:'Plum & rose',dark:'#39263f',light:'#faf1f4',accentDark:'#efc0cc',accentLight:'#713e59',ink:'#3c2537',muted:'#604b57'},
-  {name:'Teal & sand',dark:'#103d45',light:'#eff7f5',accentDark:'#e9c985',accentLight:'#18535b',ink:'#153b40',muted:'#3d5759'},
-  {name:'Clay & cream',dark:'#4b3029',light:'#faf2e8',accentDark:'#f1ce9a',accentLight:'#774535',ink:'#402c24',muted:'#625044'},
-  {name:'Indigo & silver',dark:'#282d50',light:'#f1f3fa',accentDark:'#d8d6f1',accentLight:'#414879',ink:'#292e4e',muted:'#4b526e'}
+  {name:'CBR forest & gold',dark:'#073d2e',light:'#f7f5e9',accentDark:'#f5cc63',accentLight:'#985000',ink:'#123c2e',muted:'#385247'},
+  {name:'CBR orange & cream',dark:'#30251c',light:'#fff7ec',accentDark:'#ffbd69',accentLight:'#984600',ink:'#34271c',muted:'#5e4d3d'},
+  {name:'CBR charcoal & gold',dark:'#182c25',light:'#f5f4e9',accentDark:'#f4d077',accentLight:'#855000',ink:'#203b30',muted:'#455749'}
  ];
  let textLayout=0,paletteIndex=0,messageSize=32;
 
  function randomizeTypography(){
-  const pairs=[['sans','sans',700,66],['serif','sans',700,64],['display','sans',700,72],['hand','sans',700,72],['serif','serif',700,64],['sans','serif',800,68]];
-  const choice=[...pairs[Math.floor(Math.random()*pairs.length)]];choice[3]=56+Math.floor(Math.random()*13)*2;
+  const pairs=[['sans','sans',700,66],['serif','sans',700,64],['display','sans',700,72],['display','sans',800,88],['serif','serif',700,64],['sans','serif',800,68]];
+  const choice=[...pairs[Math.floor(Math.random()*pairs.length)]];choice[3]=76+Math.floor(Math.random()*15)*2;
   ['ann-font','ann-body-font','ann-font-weight','ann-font-size'].forEach((id,i)=>$(id).value=String(choice[i]));
   textLayout=Math.floor(Math.random()*6);paletteIndex=Math.floor(Math.random()*palettes.length);messageSize=30+Math.floor(Math.random()*4)*2;
   if(typeof Event!=='undefined')['ann-font','ann-body-font'].forEach(id=>$(id).dispatchEvent(new Event('change',{bubbles:true})));
  }
- function randomizeBackground(){randomizeTypography();const previous=defaultBackground;defaultBackground=(previous+1+Math.floor(Math.random()*2147483645))%2147483647;}
+ function randomizeBackground(){randomizeTypography();defaultBackground=Math.floor(Math.random()*2147483646)+1;patternIndex=Math.floor(Math.random()*20);sceneChoice=Math.floor(Math.random()*3);}
  function drawDefaultBackground(ctx,w,h,light,palette){
   // Seeded drawing keeps a chosen design stable while the announcement is edited.
   let seed=defaultBackground||1;
   const random=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
-  const hues=[145,215,310,180,22,240];const hue=hues[paletteIndex],accent=(hue+30)%360;
+  const hues=[145,30,135];const hue=hues[paletteIndex],accent=paletteIndex===1?38:48;
   ctx.fillStyle=light?palette.light:palette.dark;ctx.fillRect(0,0,w,h);
-  const families=['avatars','readers','community','books','botanical','stars','confetti','mosaic','petals','landscape','clouds','conversation','dots','bubbles','arches','honeycomb'];
-  const pattern=defaultBackground%families.length;canvas.dataset.pattern=families[pattern];
+  const families=['avatars','readers','community','books','botanical','stars','confetti','mosaic','petals','landscape','clouds','conversation','dots','bubbles','arches','honeycomb','vertical-stripes','horizontal-stripes','diagonal-stripes','pinstripes'];
+  const pattern=patternIndex;canvas.dataset.pattern=families[pattern];
   const circle=(x,y,r)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();};
   const polygon=(x,y,r,sides,rotation=0)=>{ctx.beginPath();for(let j=0;j<sides;j++){const angle=rotation+j*Math.PI*2/sides;const px=x+Math.cos(angle)*r,py=y+Math.sin(angle)*r;if(j===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}ctx.closePath();ctx.fill();};
   const book=(x,y,size)=>{ctx.fillRect(x-size*.7,y,size*.65,size*.65);ctx.fillRect(x+size*.05,y,size*.65,size*.65);ctx.fillRect(x-size*.03,y,size*.06,size*.75);};
@@ -75,15 +72,21 @@ document.addEventListener('DOMContentLoaded',()=>{
    else if(pattern===12)circle(x,y,3+random()*10);
    else if(pattern===13)circle(x,y,size);
    else if(pattern===14){ctx.beginPath();ctx.arc(x,y,size,Math.PI,0);ctx.lineTo(x+size,y+size*.8);ctx.lineTo(x-size,y+size*.8);ctx.closePath();ctx.fill();}
-   else polygon(x,y,size,6,Math.PI/6);
+   else if(pattern===15)polygon(x,y,size,6,Math.PI/6);
+  }
+  if(pattern>=16){
+   ctx.fillStyle=light?'#bb9b52':'#d6b65e';ctx.strokeStyle=ctx.fillStyle;ctx.globalAlpha=light?.18:.14;
+   if(pattern===16||pattern===19){const step=pattern===19?28:110,width=pattern===19?3:36;for(let x=0;x<w;x+=step)ctx.fillRect(x,0,width,h);}
+   else if(pattern===17){for(let y=0;y<h;y+=110)ctx.fillRect(0,y,w,36);}
+   else{ctx.lineWidth=30;for(let x=-h;x<w;x+=130){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+h,h);ctx.stroke();}}
   }
   ctx.globalAlpha=1;
  }
  const sceneSources=['/static/images/announcements/biblical-gathering.png','/static/images/announcements/community-readers.png'];
  const sceneCache=new Map();
  function currentScene(){
-  if(backgroundImage||defaultBackground%3===2)return null;
-  const source=sceneSources[defaultBackground%3];
+  if(backgroundImage||sceneChoice===2)return null;
+  const source=sceneSources[sceneChoice];
   if(!sceneCache.has(source)){
    const entry={image:new Image(),ready:false,failed:false};sceneCache.set(source,entry);
    entry.promise=new Promise(resolve=>{entry.image.onload=()=>{entry.ready=true;resolve();draw();};entry.image.onerror=()=>{entry.failed=true;resolve();draw();};});entry.image.src=source;
@@ -91,22 +94,61 @@ document.addEventListener('DOMContentLoaded',()=>{
   return sceneCache.get(source);
  }
  function tint(hex,alpha){const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));return `rgba(${rgb.join(',')},${alpha})`;}
- function draw(){const style=form.elements.template.value;const generated=style!=='none';canvas.hidden=!generated;$('ann-design-controls').hidden=!generated;$('ann-upload-preview').hidden=generated||!posterURL;$('ann-download-poster').hidden=!generated;if(!generated)return;
-  const ctx=canvas.getContext('2d'),w=1080,h=1350;const light=style==='reminder',palette=palettes[paletteIndex];canvas.dataset.palette=JSON.stringify(palette);ctx.fillStyle=light?palette.light:palette.dark;ctx.fillRect(0,0,w,h);
+ function posterLines(ctx,text,width){
+  const words=String(text).trim().split(/\s+/).flatMap(word=>{if(ctx.measureText(word).width<=width)return [word];const chunks=[];let part='';for(const ch of word){if(part&&ctx.measureText(part+ch).width>width){chunks.push(part);part='';}part+=ch;}return chunks.concat(part||[]);});
+  const lines=[];let line='';for(const word of words){if(line&&ctx.measureText(line+' '+word).width>width){lines.push(line);line=word;}else line=line?line+' '+word:word;}if(line)lines.push(line);return lines;
+ }
+ function draw(){
+  const style=form.elements.template.value,generated=style!=='none';canvas.hidden=!generated;$('ann-design-controls').hidden=!generated;$('ann-upload-preview').hidden=generated||!posterURL;$('ann-download-poster').hidden=!generated;if(!generated)return;
+  const ctx=canvas.getContext('2d'),w=1080,h=1350,light=style==='reminder',palette=palettes[paletteIndex];
+  canvas.dataset.palette=JSON.stringify(palette);ctx.textAlign='left';ctx.fillStyle=light?palette.light:palette.dark;ctx.fillRect(0,0,w,h);
   if(!backgroundImage)drawDefaultBackground(ctx,w,h,light,palette);
-  const scene=currentScene(),art=backgroundImage||(scene?.ready?scene.image:null);if(art){const scale=Math.max(w/art.naturalWidth,h/art.naturalHeight),dw=art.naturalWidth*scale,dh=art.naturalHeight*scale;ctx.drawImage(art,(w-dw)/2,(h-dh)/2,dw,dh);}canvas.dataset.artwork=backgroundImage?'uploaded':scene?.ready?sceneSources[defaultBackground%3]:'pattern';
-  {ctx.fillStyle=tint(light?palette.light:palette.dark,(Number($('ann-overlay').value)||65)/100);ctx.fillRect(0,0,w,h);}
-  const fonts={sans:'Arial',serif:'Georgia',display:'Impact',hand:'CBRHand, cursive'};
-  const headingFont=fonts[$('ann-font').value]||'Arial',bodyFont=fonts[$('ann-body-font').value]||'Arial';
-  const headingSize=Math.max(44,Math.min(80,Number($('ann-font-size').value)||66)),headingWeight=Number($('ann-font-weight').value)||700;
-  ctx.textAlign='left';ctx.fillStyle=light?palette.accentLight:palette.accentDark;ctx.fillRect(0,0,w,18);ctx.font='bold 66px Arial';ctx.fillText('CBR',72,118);ctx.font='bold 22px Arial';ctx.fillText('DISCIPLINE · THE WORD FEAST',72,158);
-  const layouts=[{x:72,y:365,body:725,center:false},{x:90,y:350,body:730,center:true},{x:112,y:390,body:750,center:false},{x:100,y:330,body:700,center:false},{x:120,y:380,body:745,center:true},{x:80,y:345,body:715,center:true}],layout=layouts[textLayout],centered=layout.center,tx=layout.x,tw=1080-tx*2,align=centered?'center':'left';canvas.dataset.layout=String(textLayout);
-  ctx.textAlign=align;ctx.fillStyle=light?palette.accentLight:palette.accentDark;ctx.font='bold 24px Arial';ctx.fillText(style==='lesson'?'LEARN · READ · GROW':style==='celebration'?'TOGETHER IN THE WORD':'COMMUNITY UPDATE',centered?540:tx,270);
-  ctx.fillStyle=light?palette.ink:'#fff';ctx.font=`${headingWeight} ${headingSize}px ${headingFont}`;wrap(ctx,$('ann-title').value.trim()||'Your announcement title',tx,layout.y,tw,80,4,align);
-  ctx.font=`${messageSize}px ${bodyFont}`;ctx.fillStyle=light?palette.muted:'#e6edf1';wrap(ctx,$('ann-poster-message')?.value.trim()||'Join us as we grow in the Word.',tx,layout.body,tw,46,6,align);
-  ctx.textAlign='left';ctx.fillStyle=light?'#ffffffa6':'#ffffff12';ctx.fillRect(56,1070,968,180);ctx.fillStyle=light?palette.accentLight:palette.accentDark;ctx.font='bold 26px Arial';const details=[$('ann-date').value,$('ann-time').value].filter(Boolean).join(' · ');ctx.fillText(details||'DATE & TIME',80,1125);ctx.font='28px Arial';wrap(ctx,$('ann-venue').value.trim()||'VENUE / MEETING DETAILS',80,1180,900,35,2);
+  ctx.fillStyle=tint(light?palette.light:palette.dark,patternIndex>=16?.48:.87);ctx.fillRect(0,0,w,h);
+  const layouts=[
+   {name:'Editorial stack',x:72,y:340,width:936,align:'left',band:false,split:false},
+   {name:'Centred invitation',x:110,y:355,width:860,align:'center',band:false,split:false},
+   {name:'Split story',x:72,y:345,width:550,align:'left',band:false,split:true},
+   {name:'Bold feature',x:100,y:350,width:880,align:'left',band:true,split:false},
+   {name:'Framed celebration',x:120,y:370,width:840,align:'center',band:true,split:false},
+   {name:'Gallery caption',x:72,y:325,width:560,align:'left',band:false,split:true}
+  ];
+  const layout=layouts[textLayout];canvas.dataset.layout=String(textLayout);canvas.dataset.composition=layout.name;
+  const fonts={sans:'Arial',serif:'Georgia',display:'Impact',hand:'CBRHand, cursive'},headingFont=fonts[$('ann-font').value]||'Arial',bodyFont=fonts[$('ann-body-font').value]||'Arial';
+  const title=$('ann-title').value.trim()||'Together in the Word',headingWeight=Number($('ann-font-weight').value)||700;
+  let size=Math.min(104,Math.max(56,(Number($('ann-font-size').value)||86))),lines;
+  do{ctx.font=`${headingWeight} ${size}px ${headingFont}`;lines=posterLines(ctx,title,layout.width);if(lines.length<=4)break;size-=2;}while(size>36);
+  const lineHeight=size*1.08,titleEnd=layout.y+(lines.length-1)*lineHeight;
+  let bodySize=messageSize,bodyLines,bodyY=titleEnd+58;
+  const message=$('ann-poster-message')?.value.trim()||'Join us as we grow in the Word.';
+  const bodyBottom=layout.split?1015:790;
+  do{ctx.font=`${bodySize}px ${bodyFont}`;bodyLines=posterLines(ctx,message,layout.width);if(bodyY+bodyLines.length*bodySize*1.4<=bodyBottom)break;bodySize--;}while(bodySize>22);
+  const messageEnd=bodyY+bodyLines.length*bodySize*1.4;canvas.dataset.textBounds=JSON.stringify({titleEnd,bodyY,messageEnd});
+  const scene=currentScene(),art=backgroundImage||(scene?.ready?scene.image:null);
+  canvas.dataset.artwork=backgroundImage?'uploaded':scene?.ready?sceneSources[sceneChoice]:'pattern';
+  if(art){
+   const box=layout.split?{x:680,y:230,w:350,h:810}:{x:56,y:Math.min(850,Math.max(540,messageEnd+55)),w:968,h:0};if(!layout.split)box.h=1045-box.y;
+   // Fill the artwork panel and favour the lower-right gathering as the focal point.
+   ctx.fillStyle=palette.light;ctx.fillRect(box.x,box.y,box.w,box.h);
+   const focusLeft=backgroundImage?0:art.naturalWidth*.3,focusTop=backgroundImage?0:art.naturalHeight*.48;
+   const sourceW=art.naturalWidth-focusLeft,sourceH=art.naturalHeight-focusTop;
+   const scale=Math.max(box.w/sourceW,box.h/sourceH),cropW=box.w/scale,cropH=box.h/scale;
+   const sourceX=focusLeft+(sourceW-cropW)*.55,focusY=focusTop+(sourceH-cropH)*.65;
+   ctx.drawImage(art,sourceX,focusY,cropW,cropH,box.x,box.y,box.w,box.h);
+   canvas.dataset.artBox=JSON.stringify(box);
+  }else{ctx.fillStyle=light?'#e6dfb6':'#ffffff10';ctx.fillRect(layout.split?680:56,layout.split?230:850,layout.split?350:968,layout.split?810:195);}
+  if(layout.band){ctx.fillStyle=light?'#fffdf6':palette.dark;ctx.fillRect(56,238,968,Math.min(600,messageEnd-208));ctx.fillStyle=light?palette.accentLight:palette.accentDark;ctx.fillRect(56,238,10,Math.min(600,messageEnd-208));}
+  const accent=light?palette.accentLight:palette.accentDark,ink=light?palette.ink:'#ffffff';
+  ctx.textAlign='left';ctx.fillStyle=accent;ctx.fillRect(0,0,w,18);ctx.font='bold 66px Arial';ctx.fillText('CBR',72,118);ctx.font='bold 22px Arial';ctx.fillText('DISCIPLINE · THE WORD FEAST',72,158);
+  const anchor=layout.align==='center'?layout.x+layout.width/2:layout.x;
+  ctx.textAlign=layout.align;ctx.fillStyle=accent;ctx.font='bold 24px Arial';ctx.fillText(style==='lesson'?'LEARN · READ · GROW':style==='celebration'?'TOGETHER IN THE WORD':'COMMUNITY UPDATE',anchor,layout.y-94);
+  lines.forEach((line,index)=>{ctx.font=`${headingWeight} ${size}px ${headingFont}`;ctx.fillStyle=index===lines.length-1&&lines.length>1?accent:ink;ctx.fillText(line,anchor,layout.y+index*lineHeight);});
+  ctx.fillStyle=accent;ctx.fillRect(layout.align==='center'?anchor-34:layout.x,titleEnd+24,68,5);
+  ctx.font=`${bodySize}px ${bodyFont}`;ctx.fillStyle=light?palette.muted:'#e6edf1';bodyLines.forEach((line,i)=>ctx.fillText(line,anchor,bodyY+i*bodySize*1.4));
+  ctx.textAlign='left';ctx.fillStyle=light?'#ffffffcc':'#ffffff12';ctx.fillRect(56,1070,968,180);ctx.fillStyle=accent;ctx.font='bold 30px Arial';
+  const details=[$('ann-date').value,$('ann-time').value].filter(Boolean).join(' · ');ctx.fillText(details||'DATE & TIME',80,1125);ctx.font='28px Arial';wrap(ctx,$('ann-venue').value.trim()||'VENUE / MEETING DETAILS',80,1180,900,35,2);
   ctx.font='20px Arial';ctx.fillStyle=light?palette.muted:'#e6edf1';ctx.fillText('CONSISTENT BIBLE READING & SCRIPTURAL MEDITATION',72,1312);
  }
+
  if(typeof FontFace!=='undefined'&&window.PATRICK_HAND_BASE64){const font=new FontFace('CBRHand',`url(data:font/woff2;base64,${window.PATRICK_HAND_BASE64})`);font.load().then(loaded=>{document.fonts.add(loaded);draw();}).catch(()=>{});}
  $('ann-background').addEventListener('change',()=>{
   const version=++backgroundVersion,file=$('ann-background').files[0];

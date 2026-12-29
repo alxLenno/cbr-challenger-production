@@ -5,7 +5,7 @@ function setup(admin,missing=[],random=Math.random){
  const form=node('ann-form');form.elements={audience:{value:'all'},template:{value:'none'}};
  node('ann-date').value='2027-01-10';node('ann-time').value='11:00';node('ann-venue').value='PEG hall';
  node('ann-preview-dialog').showModal=function(){this.open=true};node('ann-preview-dialog').close=function(){this.open=false};
- node('ann-canvas').getContext=()=>({set font(value){drawn.push('font:'+value)},drawImage(){drawn.push('background-image')},fill(){drawn.push('background-pattern')},fillRect(){},ellipse(){},moveTo(){},lineTo(){},closePath(){},beginPath(){},arc(){},stroke(){},measureText(t){return {width:t.length*25}},fillText(text){drawn.push(text)}});
+ node('ann-canvas').getContext=()=>({set font(value){drawn.push('font:'+value)},drawImage(...args){drawn.push('background-image');if(args.length===9)drawn.push({artDestination:args.slice(5)});},fill(){drawn.push('background-pattern')},fillRect(){},ellipse(){},moveTo(){},lineTo(){},closePath(){},beginPath(){},arc(){},stroke(){},measureText(t){return {width:t.length*25}},fillText(text){drawn.push(text)}});
  const data={csrf:'test',posts:[],unread:0,canPublish:true,canPublishAll:admin,groups:[{id:11,name:'PEG 11',cohort:'Cohort 18'}]};
  const root=node('announcement-workspace');root.querySelector=selector=>selector.includes('checked')?{checked:true}:selector.includes('value="11"')?{checked:true}:null;
  const c=vm.createContext({document:{hidden:false,getElementById:id=>missing.includes(id)?null:node(id),addEventListener(e,f){listeners[e]=f}},fetch:async()=>({ok:true,json:async()=>data}),URLSearchParams,location:{search:''},setInterval(){},setTimeout(){},URL,FormData,Image:class{constructor(){this.naturalWidth=1200;this.naturalHeight=900;}set src(value){if(this.onload)this.onload();}},console,Math:Object.assign(Object.create(Math),{random})});
@@ -76,14 +76,14 @@ test('an older page missing the optional poster message still loads notification
  assert.ok(s.drawn.includes('Join us as we grow in the Word.'));
 });
 
-test('generated backgrounds cover all sixteen illustration families',async()=>{
+test('generated backgrounds cover all twenty illustration and pattern families',async()=>{
  const found=new Set();
- for(let seed=1;seed<=64;seed++){
-  const s=setup(true,[],()=>seed/100);await s.ready();s.form.elements.template.value='lesson';s.form.events.input();
+ for(let seed=1;seed<=200;seed++){
+  const s=setup(true,[],()=>(seed-.5)/200);await s.ready();s.form.elements.template.value='lesson';s.form.events.input();
   found.add(s.node('ann-canvas').dataset.pattern);
  }
- assert.equal(found.size,16);
- for(const family of ['avatars','readers','community','books','botanical','stars'])assert.ok(found.has(family));
+ assert.equal(found.size,20);
+ for(const family of ['avatars','readers','community','books','botanical','stars','vertical-stripes','horizontal-stripes','diagonal-stripes','pinstripes'])assert.ok(found.has(family));
 });
 
 test('random palettes keep text contrast and layout stable while editing',async()=>{
@@ -96,4 +96,32 @@ test('random palettes keep text contrast and layout stable while editing',async(
   assert.ok(contrast(palette.accentDark,palette.dark)>=4.5);assert.ok(contrast(palette.accentLight,palette.light)>=4.5);
   s.form.events.input();assert.equal(c.dataset.layout,layout);assert.deepEqual(JSON.parse(c.dataset.palette),palette);
  }
+});
+
+test('creative compositions preserve CBR colours and keep message text below the headline',async()=>{
+ const compositions=new Set();
+ for(let seed=1;seed<=12;seed++){
+  const s=setup(true,[],()=>seed/13);await s.ready();s.form.elements.template.value='reminder';
+  s.node('ann-title').value='Our Community Bible Reading Celebration';s.node('ann-poster-message').value='Come together to celebrate growth and share what you have learned.';
+  s.node('ann-shuffle-typography').events.click();
+  const c=s.node('ann-canvas'),bounds=JSON.parse(c.dataset.textBounds),palette=JSON.parse(c.dataset.palette);
+  compositions.add(c.dataset.composition);assert.match(palette.name,/^CBR /);
+  assert.ok(bounds.bodyY>bounds.titleEnd+30);assert.ok(bounds.messageEnd<1070);
+ }
+ assert.equal(compositions.size,6);
+});
+
+test('illustration fills its focal panel rather than becoming a small inset thumbnail',async()=>{
+ const s=setup(true,[],()=>.05);await s.ready();s.form.elements.template.value='reminder';
+ s.form.events.input();const box=JSON.parse(s.node('ann-canvas').dataset.artBox);
+ const draws=s.drawn.filter(v=>v&&typeof v==='object'&&v.artDestination);
+ assert.ok(draws.length);assert.deepEqual(draws.at(-1).artDestination,[box.x,box.y,box.w,box.h]);
+ assert.ok(box.h>=400);assert.ok(box.w>=900);
+});
+
+test('stripe patterns can combine with scene illustrations independently',async()=>{
+ let call=0;const values=[.12,.82,.1];
+ const s=setup(true,[],()=>values[call++%values.length]);await s.ready();s.form.elements.template.value='lesson';s.form.events.input();
+ assert.equal(s.node('ann-canvas').dataset.pattern,'vertical-stripes');
+ assert.match(s.node('ann-canvas').dataset.artwork,/biblical-gathering/);
 });
